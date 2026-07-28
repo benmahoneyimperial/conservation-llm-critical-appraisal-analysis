@@ -47,3 +47,13 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+# Generated analysis outputs
+analysis/out/*
+!analysis/out/.gitkeep
+!analysis/out/figures/
+!analysis/out/figures/.gitkeep
+!analysis/out/tables/
+!analysis/out/tables/.gitkeep
+!analysis/out/data/
+!analysis/out/data/.gitkeep

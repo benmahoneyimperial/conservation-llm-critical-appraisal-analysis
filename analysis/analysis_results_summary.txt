@@ -1,0 +1,316 @@
+LLM risk-of-bias appraisal analysis: results guide
+===================================================
+
+This is a high-level snapshot of the current analysis. Refresh the numerical
+findings after changing either input data, score mapping, or model code.
+Detailed values remain in the named R objects listed below.
+
+
+1. ANALYSIS DESIGN
+------------------
+
+Unit of the domain-level data:
+  One LLM assessment per paper x domain x model x method.
+
+Expert reference:
+  expert_results.csv score_trimmed; Unclear is treated as Medium.
+  Expert not assessed is missing expert data and is excluded from agreement.
+
+Question-scoring primary mapping:
+  0-4 = Low; 5-6 = Medium; 7-10 = High.
+  applicable == "no" takes precedence over the numeric score and is treated
+  as Not applicable.
+
+Ordinal agreement:
+  Low, Medium, and High only. Not applicable and missing/failed assessments
+  are excluded.
+
+Main agreement metrics:
+  - Exact agreement percentage.
+  - Quadratic-weighted kappa (QWK), with 1,000 paper-cluster-bootstrap
+    95% intervals in descriptive tables and plots.
+
+
+2. SCRIPT ORDER AND CORE DATA OBJECTS
+--------------------------------------
+
+1. Source 01_build_analysis_data.R
+   Creates appraisals, the domain-level LLM-expert dataset.
+
+2. Source 02_apply_question_score_mapping.R
+   Adds llm_judgement, ordinal_eligible, and agreement to appraisals.
+
+3. Source 03_descriptives.R
+   Creates domain-level descriptive tables, sensitivity results, and plots.
+
+4. Source 04_models.R
+   Fits the primary domain-level exact-agreement GLMM and creates adjusted
+   probabilities, contrasts, and interaction tests.
+
+5. Source 05_overall_scores.R
+   Creates overall_appraisals and overall-score descriptive results.
+
+
+3. DOMAIN-LEVEL DESCRIPTIVE RESULTS
+------------------------------------
+
+Current data:
+  278 papers
+  23,352 supplied domain-level assessments
+  19,624 ordinal-agreement-eligible assessments
+
+LLM usability:
+  question_scoring: 2 unusable of 7,784 assessments
+  sequential:       0 unusable of 7,784 assessments
+  tree_guided:     13 unusable of 7,784 assessments
+
+Detailed usability object:
+  usability_by_model_method
+
+Agreement by model:
+
+  Model               Eligible N   Exact agreement   QWK (95% interval)
+  claude-opus-5          4,904          44.3%        0.143 (0.105, 0.187)
+  deepseek-v4-pro        4,917          51.8%        0.194 (0.156, 0.235)
+  glm-5.2                4,911          51.3%        0.139 (0.096, 0.182)
+  gpt-5.6-sol            4,892          43.6%        0.139 (0.099, 0.178)
+
+Detailed agreement objects:
+  agreement_by_model
+  agreement_by_domain
+  agreement_by_model_domain
+  agreement_by_model_method
+
+Domain-level plots:
+  plot_kappa_by_model
+    QWK by model.
+  plot_kappa_by_model_domain
+    QWK by model within each of the seven bias domains.
+  plot_kappa_by_domain_journal
+    QWK by bias domain, pooled across models and prompting strategies.
+  plot_kappa_by_model_domain_supplementary
+    Journal-styled QWK by model within each bias domain for Supplementary
+    Figure S1.
+  plot_kappa_by_model_method
+    QWK by model and prompting method.
+  plot_kappa_by_model_domain_method
+    QWK by model and domain, in separate prompting-strategy panels.
+  plot_kappa_by_model_method_and_domain
+    Main two-panel Figure 1 combining the model-method plot (left) and the
+    pooled-domain plot (right).
+  plot_kappa_deepseek_by_domain
+    QWK across domains for DeepSeek, with prompting-strategy-coloured bars.
+
+Applicability:
+  applicability_overlap cross-tabulates expert and LLM Not applicable
+  decisions by model and method, excluding missing expert assessments and
+  jointly rated Domain 3/4 assessments (review code 7).
+
+Domain interpretation:
+  See domain_interpretation.txt for domain definitions, interpretation of the
+  domain pattern, and caveats about category prevalence and applicability.
+
+
+4. QUESTION-SCORING THRESHOLD SENSITIVITY
+------------------------------------------
+
+This uses question_scoring rows with applicable == "yes" and an ordinal
+expert judgement. It does not change the primary appraisals$agreement field.
+
+  Boundaries                    Eligible N   Recategorised   Exact %   QWK
+  0-4 / 5-6 / 7-10 primary        6,587          0           48.6%  0.151
+  0-3 / 4-6 / 7-10                6,587        617           47.6%  0.150
+  0-4 / 5-7 / 8-10                6,587        490           49.5%  0.134
+  0-5 / 6-7 / 8-10                6,587      1,398           51.8%  0.129
+  0-3 / 4-7 / 8-10                6,587      1,107           48.5%  0.133
+
+Interpretation:
+  Exact agreement changes under alternative boundaries, but QWK remains in
+  a narrow low range (0.129 to 0.151). The main conclusion is therefore not
+  dependent on one knife-edge threshold.
+
+Detailed sensitivity object:
+  threshold_sensitivity
+
+
+5. DOMAIN-LEVEL GLMM
+--------------------
+
+Outcome:
+  Binary exact agreement.
+
+Fixed effects:
+  model * method + categorical domain.
+
+Random-effects structures compared:
+  paper-only:                 (1 | paper_id)
+  full model:                 (1 | paper_id) + (1 | paper_id:domain)
+
+Fit comparison:
+
+  Structure                     AIC      BIC       Log likelihood
+  paper-only                  25,793   25,943        -12,877
+  paper plus paper-domain     22,905   23,063        -11,433
+
+The full model has substantially better fit and is used as agreement_glmm.
+
+Coefficient object:
+  model_coefficients
+  Fixed-effect coefficients are on the log-odds scale. Reference categories
+  are claude-opus-5, sequential, and Domain 1.
+
+Adjusted marginal agreement probabilities:
+
+By model, averaged over method and domain:
+
+  claude-opus-5     46.2% (95% CI 43.4%, 48.9%)
+  deepseek-v4-pro   57.0% (95% CI 54.3%, 59.6%)
+  glm-5.2           56.3% (95% CI 53.6%, 59.0%)
+  gpt-5.6-sol       45.3% (95% CI 42.6%, 48.1%)
+
+By method, averaged over model and domain:
+
+  sequential        51.1% (95% CI 48.4%, 53.7%)
+  tree_guided       50.1% (95% CI 47.5%, 52.7%)
+  question_scoring  52.4% (95% CI 49.8%, 55.0%)
+
+By domain, averaged over model and method:
+
+  Domain 1: 33.8% (95% CI 29.4%, 38.4%)
+  Domain 2: 40.4% (95% CI 35.8%, 45.2%)
+  Domain 3: 77.2% (95% CI 70.2%, 83.0%)
+  Domain 4: 61.5% (95% CI 55.9%, 66.8%)
+  Domain 5: 50.6% (95% CI 45.9%, 55.4%)
+  Domain 6: 58.2% (95% CI 53.2%, 63.1%)
+  Domain 7: 34.5% (95% CI 30.2%, 39.0%)
+
+Model x method adjusted probabilities, averaged over domain:
+
+                     Sequential   Tree-guided   Question-scoring
+  claude-opus-5          49.7%         42.6%          46.2%
+  deepseek-v4-pro        56.7%         56.3%          57.9%
+  glm-5.2                53.5%         59.4%          56.0%
+  gpt-5.6-sol            44.4%         42.2%          49.5%
+
+Model contrasts, Tukey-adjusted:
+  DeepSeek and GLM both have significantly higher adjusted agreement than
+  Claude and GPT (all p < .0001).
+  DeepSeek versus GLM: no evidence of a difference (p = .9439).
+  Claude versus GPT: no evidence of a difference (p = .8874).
+
+Method contrasts, Tukey-adjusted:
+  No overall method comparison is conventionally significant.
+  The closest comparison is tree-guided versus question-scoring (p = .0642).
+
+Joint model tests:
+  Model:         p < .0001
+  Method:        p = .0786
+  Domain:        p < .0001
+  Model:method:  p < .0001
+
+Interpretation:
+  Model and domain materially affect agreement. There is no single prompt
+  winner averaged across models, but the significant model:method interaction
+  means prompt performance differs by model.
+
+Detailed GLMM objects:
+  agreement_glmm
+  agreement_glmm_paper_only
+  agreement_glmm_full
+  random_structure_comparison
+  model_coefficients
+  model_marginal_agreement
+  method_marginal_agreement
+  domain_marginal_agreement
+  model_method_marginal_agreement
+  model_contrasts
+  method_contrasts
+  model_method_interaction_tests
+  agreement_glmm_review_adjusted
+    Sensitivity GLMM with source review as a categorical fixed effect.
+  review_sensitivity_model
+  review_sensitivity_model_method
+  review_sensitivity_model_contrasts
+  review_sensitivity_method_contrasts
+  review_sensitivity_interaction_tests
+  review_sensitivity_comparison
+    Comparison of primary and review-adjusted marginal probabilities.
+
+Reporting-table objects:
+  table_3_model
+    Manuscript Table 3, Panel A: adjusted agreement probability by model.
+  table_3_model_method
+    Manuscript Table 3, Panel B: adjusted agreement probability by model and
+    prompting strategy.
+  table_3_domain
+    Manuscript Table 3, Panel C: adjusted agreement probability by bias
+    domain.
+  table_3_note
+    Table 3 adjustment, random-effects, and interaction-test note.
+
+
+6. OVERALL-SCORE DESCRIPTIVES
+-----------------------------
+
+Overall LLM judgement:
+  The highest available ordinal domain judgement for each
+  paper x model x method:
+
+  Low < Medium < High
+
+  Not applicable and failed/missing domain judgements are ignored in this
+  maximum. If no ordinal LLM domain judgement exists, the LLM overall
+  judgement is Not applicable.
+
+Agreement by model:
+
+  Model               Eligible N   Exact agreement   QWK (95% interval)
+  claude-opus-5           834          47.7%        0.062 (0.002, 0.121)
+  deepseek-v4-pro         834          43.3%        0.058 (-0.011, 0.131)
+  glm-5.2                 834          43.4%        0.029 (-0.042, 0.099)
+  gpt-5.6-sol             834          41.8%        0.011 (-0.034, 0.051)
+
+Interpretation:
+  Overall-score exact agreement is around 42% to 48%, but overall-score QWK
+  is close to zero with intervals that often include zero. This indicates weak
+  ordinal agreement on the highest-risk overall judgement.
+
+Detailed overall-score objects:
+  overall_appraisals
+  overall_agreement_by_model
+  overall_agreement_by_model_method
+
+Overall-score plots:
+  overall_plot_kappa_by_model
+  overall_plot_kappa_by_model_method
+
+
+7. WHAT EACH ANALYSIS ANSWERS
+-----------------------------
+
+How closely do LLMs agree with experts?
+  Domain-level descriptive tables, plots, QWK, exact agreement, and overall
+  score descriptives.
+
+How often is output unusable or inapplicable?
+  usability_by_model_method and applicability_overlap.
+
+How does model choice matter?
+  agreement_by_model, plot_kappa_by_model, model_marginal_agreement, and
+  model_contrasts.
+
+How does prompting strategy matter?
+  agreement_by_model_method, plot_kappa_by_model_method,
+  method_marginal_agreement, method_contrasts, and
+  model_method_interaction_tests.
+
+Does performance depend on bias domain?
+  agreement_by_model_domain, plot_kappa_by_model_domain, and
+  plot_kappa_by_model_domain_method, and domain_marginal_agreement.
+
+Are question-score results dependent on thresholds?
+  threshold_sensitivity.
+
+Do LLMs match expert overall scores?
+  overall_agreement_by_model, overall_agreement_by_model_method, and the
+  corresponding overall plots.

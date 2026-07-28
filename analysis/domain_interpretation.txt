@@ -1,0 +1,55 @@
+Domain-level agreement interpretation
+
+Domain 1: Risk of confounding biases
+Risk of biases due to uncontrolled (or inappropriately controlled) variables
+that influence both the intervention/exposure and the outcome.
+
+Domain 2: Risk of post-intervention / exposure selection biases
+Risk of biases arising from systematic differences in the selection of subjects
+or areas into the study or analysis after intervention or exposure.
+
+Domain 3: Risk of misclassified comparison biases
+Risk of biases arising from misclassification or measurement of intervention,
+exposure, and/or comparator. Applicable to observational studies only.
+
+Domain 4: Risk of performance biases
+Risk of biases due to altered treatment procedure of interest. Applicable to
+experimental studies only.
+
+Domain 5: Risk of detection biases
+Risk of biases arising from systematic differences in measurement of outcomes.
+
+Domain 6: Risk of outcome reporting biases
+Risk of biases in reporting of study findings.
+
+Domain 7: Risk of outcome assessment biases
+Risk of biases due to error in applied statistical methods.
+
+Interpretation
+
+Domain 3 (misclassified comparisons) and Domain 4 (performance bias) show the
+strongest LLM-expert agreement. Both may be comparatively concrete and
+documentable: intervention/comparator definitions, treatment delivery, and
+measurement procedures are often explicitly described. However, they apply to
+different study types, so their high agreement may partly reflect an easier or
+more selective subset of papers.
+
+Domains 1 (confounding), 2 (post-exposure selection), and 7 (outcome
+assessment/statistical methods) show the weakest agreement. These judgements
+require more causal and methodological inference: identifying unmeasured
+confounding, reconstructing selection processes, and judging whether an
+analysis is appropriate. Relevant information may be incomplete, dispersed
+across a paper, or require expertise beyond literal extraction.
+
+Domain 6 (outcome reporting) performs relatively well, plausibly because
+selective reporting can often be assessed from stated outcomes, methods, and
+reported analyses. Domain 5 (detection bias) is intermediate, consistent with
+requiring judgement about measurement validity while often having relevant
+information in methods sections.
+
+Caveat
+
+Exact agreement reflects both domain difficulty and the distribution of expert
+categories. Category prevalence and the Not applicable rate should be checked
+by domain before interpreting the pattern solely as variation in domain
+difficulty, especially for Domains 3 and 4.
